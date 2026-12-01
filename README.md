@@ -1,15 +1,39 @@
 # StudyOS
 
-Your Personal Learning Operating System.
+**Your Personal Learning Operating System.**
 
-A standalone study workspace built independently from ISPITS Students Hub.
+StudyOS is a standalone personal learning workspace. It is intentionally separate from ISPITS Students Hub.
 
-## Project status
+## Stack
 
-- Initial repository setup
-- React + TypeScript + Vite application scaffold: next step
-- Supabase integration: planned
+- React 19 + TypeScript
+- Vite
+- Lucide icons
+- Supabase client (backend integration is a later milestone)
 
-## Development
+## Run locally
 
-The application setup instructions will be added with the first frontend scaffold.
+```bash
+npm install
+npm run dev
+```
+
+## Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Environment
+
+Supabase environment variables will be introduced when authentication and data persistence are implemented. Never commit secrets or private API keys.
+
+## Roadmap
+
+1. Responsive dashboard and application shell
+2. Supabase authentication and personal profile
+3. Courses and study planner
+4. AI tutor
+5. Revision center, skills, library and performance
+6. PWA installation experience
