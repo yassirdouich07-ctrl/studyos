@@ -250,3 +250,30 @@ h1, h2, h3, p { margin-top: 0; }
   .stat-trend { font-size: 8px; }
   .page-footer span:last-child { letter-spacing: .4px; }
 }
+
+/* StudyOS workspace sections */
+.page-content.section-mode > .hero-card,
+.page-content.section-mode > .stats-grid,
+.page-content.section-mode > .content-grid,
+.page-content.section-mode > .lower-grid,
+.page-content.section-mode > .page-footer { display: none; }
+.section-workspace { margin-top: 24px; min-height: 420px; }
+.section-page-heading { display: flex; align-items: flex-start; gap: 15px; margin-bottom: 22px; }
+.section-page-icon { display: grid; place-items: center; flex: 0 0 48px; height: 48px; border: 1px solid #d9eee9; border-radius: 13px; color: #239c8e; background: #eaf8f5; }
+.section-page-heading h2 { margin: 5px 0; color: #20334a; font: 800 25px 'Manrope',sans-serif; }
+.section-page-heading p { margin: 0; color: #8794a3; font-size: 12px; line-height: 1.6; }
+.section-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.section-card { padding: 22px; border: 1px solid #e6edf0; border-radius: 13px; background: #fff; box-shadow: 0 3px 12px #1a314708; }
+.section-card > svg { color: #2ba99a; }
+.section-card h3 { margin: 13px 0 6px; color: #263a50; font: 700 15px 'Manrope',sans-serif; }
+.section-card p { margin: 0 0 12px; color: #8996a5; font-size: 11px; line-height: 1.65; }
+.section-card small { color: #98a4b1; font-size: 9px; }
+.section-progress { display: block; height: 5px; margin: 14px 0 7px; overflow: hidden; border-radius: 5px; background: #edf2f3; }
+.section-progress i { display: block; height: 100%; border-radius: inherit; background: #42b6a7; }
+.planner-card { max-width: 760px; }
+.planner-note { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding-top: 15px; border-top: 1px solid #edf0f2; color: #68847f; font-size: 11px; }
+.tutor-card { max-width: 620px; text-align: center; padding: 35px; }
+.tutor-orb { display: grid; place-items: center; width: 66px; height: 66px; margin: 0 auto; border: 1px solid #ccebe4; border-radius: 22px; color: #25988b; background: #effaf7; }
+.tutor-card p { max-width: 440px; margin: 0 auto 15px; }
+.tutor-card small { color: #29998c; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+@media(max-width:620px) { .section-cards { grid-template-columns: 1fr; } .section-page-heading h2 { font-size: 22px; } }
