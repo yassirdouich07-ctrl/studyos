@@ -20,7 +20,7 @@ export default function SectionView({ active }: Props) {
     <div className="section-page-heading"><div className="section-page-icon"><Icon size={22} /></div><div><div className="section-overline">{eyebrow}</div><h2>{title}</h2><p>{description}</p></div></div>
     {active === 'My courses' && <div className="section-cards">
       <article className="section-card"><BookOpen size={20} /><h3>Human physiology</h3><p>Health sciences · Learning path</p><span className="section-progress"><i style={{width:'62%'}} /></span><small>62% progress</small></article>
-      <article className="section-card"><BrainCircuit size={20} /><h3>General pharmacology</h3><p>Pharmacology · Learning path</p><span className="section-progress"><i style={{width:'34%'}}} /></span><small>34% progress</small></article>
+      <article className="section-card"><BrainCircuit size={20} /><h3>General pharmacology</h3><p>Pharmacology · Learning path</p><span className="section-progress"><i style={{width:'34%'}} /></span><small>34% progress</small></article>
     </div>}
     {active === 'Study planner' && <div className="section-card planner-card"><Clock3 size={22} /><h3>Make time for focused learning</h3><p>Your dashboard checklist is saved on this device and stays available after refresh. Add and complete tasks from Overview.</p><div className="planner-note"><CheckCircle2 size={17} /> Your daily tasks are stored locally on this device.</div></div>}
     {active === 'AI tutor' && <div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28} /></div><h3>Your AI study companion</h3><p>The tutor interface will be connected to a secure AI service after the core study tools and authentication are tested.</p><small>AI CONNECTION · PLANNED</small></div>}
