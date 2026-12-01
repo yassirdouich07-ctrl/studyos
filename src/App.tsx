@@ -117,7 +117,7 @@ function App() {
               <h1>Good morning<span className="wave">✳</span></h1>
               <p className="welcome-subtitle">A new day to learn something meaningful. Let's make it count.</p>
             </div>
-            <button className="date-pill"><CalendarDays size={16} /> Monday, November 30 <ChevronDown size={14} /></button>
+            <button className="date-pill"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} <ChevronDown size={14} /></button>
           </section>
 
           <section className="hero-card">
