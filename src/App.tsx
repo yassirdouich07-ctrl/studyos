@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, BookOpen,
   BrainCircuit, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp,
@@ -40,9 +40,10 @@ const days = [
 
 function App() {
   const [active, setActive] = useState('Overview')
-  const [tasks, setTasks] = useState(initialTasks)
+  const [tasks, setTasks] = useState(() => { try { const saved = window.localStorage.getItem('studyos.tasks.v1'); return saved ? JSON.parse(saved) as typeof initialTasks : initialTasks } catch { return initialTasks } })
   const [menuOpen, setMenuOpen] = useState(false)
   const completed = tasks.filter((task) => task.done).length
+  useEffect(() => { window.localStorage.setItem('studyos.tasks.v1', JSON.stringify(tasks)) }, [tasks])
 
   const toggleTask = (index: number) => {
     setTasks((current) => current.map((task, i) => i === index ? { ...task, done: !task.done } : task))
@@ -183,7 +184,7 @@ function App() {
                   </button>
                 ))}
               </div>
-              <button className="add-task" onClick={() => setTasks((current) => [...current, { title: 'New study task', detail: 'Personal study · 25 min', time: 'Later', done: false }])}><Plus size={15} /> Add a task</button>
+              <button className="add-task" onClick={() => { const title = window.prompt('What would you like to study?'); if (title?.trim()) setTasks((current) => [...current, { title: title.trim(), detail: 'Personal study · 25 min', time: 'Later', done: false }]) }}><Plus size={15} /> Add a task</button>
             </section>
 
             <section className="panel week-panel">
