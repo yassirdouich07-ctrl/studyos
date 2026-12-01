@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
+  Activity, ArrowRight, ArrowUpRight, Bell, BookOpen,
   BrainCircuit, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp,
-  Clock3, Command, Compass, Flame, GraduationCap, LayoutDashboard, Library,
+  Clock3, Command, Flame, GraduationCap, LayoutDashboard, Library,
   Menu, MoreHorizontal, Play, Plus, Search, Settings2, Sparkles, Target,
-  Trophy, X, Zap
+  X, Zap
 } from 'lucide-react'
 
 type NavItem = { label: string; icon: typeof LayoutDashboard }
