@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SectionView from './SectionView'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, BookOpen,
   BrainCircuit, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp,
@@ -111,7 +112,7 @@ function App() {
           </div>
         </header>
 
-        <div className="page-content">
+        <div className={`page-content ${active !== "Overview" ? "section-mode" : ""}`}>
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-dot" /> YOUR LEARNING SPACE</div>
@@ -120,6 +121,8 @@ function App() {
             </div>
             <button className="date-pill"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} <ChevronDown size={14} /></button>
           </section>
+
+          {active !== "Overview" && <SectionView active={active} />}
 
           <section className="hero-card">
             <div className="hero-content">
