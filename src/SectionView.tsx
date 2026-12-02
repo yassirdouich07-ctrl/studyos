@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Activity, BookOpen, BrainCircuit, CalendarDays, Clock3, Library, Plus, Sparkles, Target, Trash2, Zap, Play, Square, Timer, RefreshCw } from 'lucide-react'
+import { Activity, BookOpen, BrainCircuit, CalendarDays, Clock3, Library, Plus, Sparkles, Target, Trash2, Zap, Play, Square, Timer, RefreshCw, RotateCcw, Eye, CheckCircle2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LibraryView from './LibraryView'
 
@@ -40,6 +40,74 @@ function Performance({userId}:{userId:string}) {
  const total=sessions.reduce((n,s)=>n+s.duration_seconds,0)
  return <div className="real-section-stack"><div className="real-summary-row"><div><span>RECORDED STUDY TIME</span><strong>{(total/3600).toFixed(1)} h</strong></div><div><span>SESSIONS</span><strong>{sessions.length}</strong></div></div>{error&&<p className="library-error">{error}</p>}{loading?<p className="real-muted">Loading performance…</p>:sessions.length===0?<div className="library-empty"><Activity size={24}/><strong>Your performance history starts with your first session</strong><p>Use the Study planner timer to record real study time.</p></div>:<div className="library-item-list">{sessions.map(s=><article className="library-item" key={s.id}><div className="library-item-icon reference"><Activity size={19}/></div><div className="library-item-copy"><strong>{s.course_title||'Independent study'}</strong><p>{new Date(s.started_at).toLocaleString()}</p></div><strong>{Math.round(s.duration_seconds/60)} min</strong></article>)}</div>}</div>
 }
+
+type Flashcard = { id:string; course_id:string|null; course_title:string|null; front:string; back:string; repetitions:number; interval_days:number; next_review_at:string }
+function RevisionCenter({userId}:{userId:string}) {
+ const [cards,setCards]=useState<Flashcard[]>([]);
+ const [courses,setCourses]=useState<Course[]>([]);
+ const [front,setFront]=useState('');
+ const [back,setBack]=useState('');
+ const [courseId,setCourseId]=useState('');
+ const [showAnswer,setShowAnswer]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ const load=useCallback(async()=>{
+  setLoading(true);
+  const [f,c]=await Promise.all([
+   supabase.from('study_flashcards').select('id,course_id,course_title,front,back,repetitions,interval_days,next_review_at').eq('user_id',userId).order('next_review_at'),
+   supabase.from('study_courses').select('id,title,subject,semester,color,created_at').eq('user_id',userId).order('title')
+  ]);
+  if(f.error)setError(f.error.message);else setCards((f.data??[]) as Flashcard[]);
+  if(c.data)setCourses(c.data as Course[]);
+  setLoading(false);
+ },[userId]);
+ useEffect(()=>{void load()},[load]);
+ const due=cards.filter(card=>new Date(card.next_review_at).getTime()<=Date.now());
+ const current=due[0];
+ const add=async(e:FormEvent)=>{
+  e.preventDefault();if(!front.trim()||!back.trim())return;
+  setBusy(true);setError('');setNotice('');
+  const course=courses.find(item=>item.id===courseId);
+  const {error}=await supabase.from('study_flashcards').insert({user_id:userId,course_id:course?.id??null,course_title:course?.title??null,front:front.trim(),back:back.trim()});
+  if(error)setError(error.message);else{setFront('');setBack('');setNotice('Flashcard saved. It is now in your review queue.');await load()}
+  setBusy(false);
+ };
+ const rate=async(level:'again'|'hard'|'good'|'easy')=>{
+  if(!current)return;setBusy(true);
+  const days=level==='again'?1:level==='hard'?2:level==='good'?4:7;
+  const {error}=await supabase.from('study_flashcards').update({repetitions:current.repetitions+1,interval_days:days,next_review_at:new Date(Date.now()+days*86400000).toISOString(),last_reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',current.id);
+  if(error)setError(error.message);else{setShowAnswer(false);await load()}
+  setBusy(false);
+ };
+ const remove=async(id:string)=>{
+  if(!window.confirm('Delete this flashcard?'))return;
+  const {error}=await supabase.from('study_flashcards').delete().eq('id',id);
+  if(error)setError(error.message);else setCards(value=>value.filter(card=>card.id!==id));
+ };
+ return <div className="real-section-stack">
+  <form className="real-form" onSubmit={add}>
+   <h3>Create a flashcard</h3>
+   <select value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">No course selected</option>{courses.map(course=><option key={course.id} value={course.id}>{course.title}</option>)}</select>
+   <textarea value={front} onChange={e=>setFront(e.target.value)} placeholder="Question / concept to remember" required maxLength={2000} rows={3}/>
+   <textarea value={back} onChange={e=>setBack(e.target.value)} placeholder="Answer / explanation" required maxLength={4000} rows={4}/>
+   <button className="library-primary-button" disabled={busy}><Plus size={15}/>{busy?'Saving…':'Save flashcard'}</button>
+  </form>
+  {error&&<p className="library-error">{error}</p>}{notice&&<p className="library-notice">{notice}</p>}
+  <div className="real-summary-row"><div><span>TOTAL FLASHCARDS</span><strong>{cards.length}</strong></div><div><span>DUE FOR REVIEW</span><strong>{due.length}</strong></div></div>
+  <div className="revision-review-panel">
+   <div className="real-list-heading"><h3>Active recall session</h3><span className="real-muted">{due.length} due</span></div>
+   {loading?<p className="real-muted">Loading your cards…</p>:!current?<div className="library-empty"><CheckCircle2 size={25}/><strong>You're up to date</strong><p>No flashcards are due right now. Add a card or return when your next review is scheduled.</p></div>:<>
+    <div className="revision-card"><span className="section-overline">{current.course_title||'GENERAL REVIEW'}</span><h3>{current.front}</h3>{showAnswer?<div className="revision-answer"><span>ANSWER</span><p>{current.back}</p></div>:<button className="library-primary-button" onClick={()=>setShowAnswer(true)}><Eye size={15}/>Reveal answer</button>}</div>
+    {showAnswer&&<div className="revision-ratings"><p>How well did you remember?</p><div><button disabled={busy} onClick={()=>void rate('again')}>Again · 1d</button><button disabled={busy} onClick={()=>void rate('hard')}>Hard · 2d</button><button disabled={busy} onClick={()=>void rate('good')}>Good · 4d</button><button disabled={busy} onClick={()=>void rate('easy')}>Easy · 7d</button></div></div>}
+   </>}
+  </div>
+  <div className="real-list-heading"><h3>All flashcards</h3><button className="text-button" onClick={()=>void load()}><RotateCcw size={13}/> Refresh</button></div>
+  {cards.length>0&&<div className="library-item-list">{cards.map(card=><article className="library-item" key={card.id}><div className="library-item-icon reference"><BookOpen size={18}/></div><div className="library-item-copy"><strong>{card.front}</strong><p>{card.course_title||'General'} · {new Date(card.next_review_at).toLocaleDateString()}</p></div><button className="real-icon-button" onClick={()=>void remove(card.id)} aria-label="Delete flashcard"><Trash2 size={15}/></button></article>)}</div>}
+ </div>;
+}
+
 export default function SectionView({active,userId}:Props) {
  const [eyebrow,title,description]=copy[active]??copy['My courses']
  const Icon=active==='Study planner'?CalendarDays:active==='AI tutor'?BrainCircuit:active==='Revision center'?Target:active==='My skills'?Zap:active==='Knowledge library'?Library:active==='Performance'?Activity:BookOpen
@@ -47,7 +115,7 @@ export default function SectionView({active,userId}:Props) {
  {active==='My courses'&&<Courses userId={userId}/>}
  {active==='Study planner'&&<Planner userId={userId}/>}
  {active==='AI tutor'&&<div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28}/></div><h3>Your AI study companion</h3><p>The next stage will connect the tutor to your own course PDFs and retrieve external scientific sources separately, with clear citations. It is not active yet.</p><small>IN DEVELOPMENT · NO GENERATED ANSWERS YET</small></div>}
- {active==='Revision center'&&<div className="section-card"><Target size={24}/><h3>Revision tools are next</h3><p>Flashcards and QCM will be generated from your uploaded course content after PDF text extraction is implemented.</p></div>}
+ {active==='Revision center'&&<RevisionCenter userId={userId} />}
  {active==='My skills'&&<div className="section-card"><Zap size={24}/><h3>Skills tracker</h3><p>Skill checklists will be added after courses and study sessions are fully working.</p></div>}
  {active==='Knowledge library'&&<LibraryView userId={userId} />}
  {active==='Performance'&&<Performance userId={userId}/>}
