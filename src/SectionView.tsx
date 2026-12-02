@@ -158,7 +158,7 @@ function NotesPanel({userId}:{userId:string}) {
   {loading?<p className="real-muted">Loading notes…</p>:notes.length===0?<div className="library-empty"><BookOpen size={24}/><strong>No notes saved yet</strong><p>Keep your own explanations and summaries here, linked to the relevant course.</p></div>:<div className="notes-grid">{notes.map(note=><article className="note-card" key={note.id}><div className="note-card-meta">{note.course_title||'GENERAL NOTE'} · {new Date(note.updated_at).toLocaleDateString()}</div><h4>{note.title}</h4><p>{note.content||'No content yet.'}</p><div><button className="text-button" onClick={()=>edit(note)}>Edit</button><button className="text-button note-delete" onClick={()=>void remove(note.id)}>Delete</button></div></article>)}</div>}
  </div>
 }
-\nexport default function SectionView({active,userId}:Props) {
+export default function SectionView({active,userId}:Props) {
  const [eyebrow,title,description]=copy[active]??copy['My courses']
  const Icon=active==='Study planner'?CalendarDays:active==='AI tutor'?BrainCircuit:active==='Revision center'?Target:active==='My skills'?Zap:active==='Knowledge library'?Library:active==='Performance'||active==='Activity hub'?Activity:BookOpen
  return <section className="section-workspace"><div className="section-page-heading"><div className="section-page-icon"><Icon size={22}/></div><div><div className="section-overline">{eyebrow}</div><h2>{title}</h2><p>{description}</p></div></div>
