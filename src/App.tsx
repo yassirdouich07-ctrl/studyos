@@ -94,6 +94,9 @@ function AuthScreen() {
 }
 function App() {
   const [active, setActive] = useState('Overview')
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('capture') === '1') setActive('Activity hub')
+  }, [])
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [tasks, setTasks] = useState<StudyTask[]>([])
