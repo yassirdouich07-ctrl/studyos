@@ -67,6 +67,7 @@ export default function ActivityHub({userId}:{userId:string}) {
   // Android / installed-PWA share target: ?capture=1&title=...&text=...&url=...
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search)
+    if(params.get('shareError')==='1'){setError('The shared item could not be received. Open Activity hub and paste or attach it manually.');window.history.replaceState({},'',window.location.pathname);return}
     if(params.get('capture')!=='1')return
     setReceivedShare(true)
     const sharedId=params.get('shareId')
@@ -88,7 +89,7 @@ export default function ActivityHub({userId}:{userId:string}) {
   const save=async(event:FormEvent)=>{
     event.preventDefault()
     if(!title.trim()||(!content.trim()&&!url.trim()&&!selectedFile))return
-    if(selectedFile && (selectedFile.type!=='application/pdf' || selectedFile.size>25*1024*1024)){setError('Choose a PDF smaller than 25 MB.');return}
+    if(selectedFile && ((selectedFile.type!=='application/pdf' && !selectedFile.name.toLowerCase().endsWith('.pdf')) || selectedFile.size>25*1024*1024)){setError('Choose a PDF smaller than 25 MB.');return}
     setSaving(true);setError('');setNotice('')
     const course=courses.find(item=>item.id===courseId)
     let storagePath:string|null=null
