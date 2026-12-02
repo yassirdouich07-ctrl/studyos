@@ -1,34 +1,55 @@
-import LibraryView from './LibraryView'
-import { Activity, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, Clock3, Library, Sparkles, Target, Zap } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Activity, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, Clock3, Library, Plus, Sparkles, Target, Trash2, Zap, Play, Square, Timer, RefreshCw } from 'lucide-react'
+import { supabase } from './lib/supabase'
 
 type Props = { active: string; userId: string }
-
+type Course = { id: string; title: string; subject: string | null; semester: string | null; color: string; created_at: string }
+type Session = { id: string; course_title: string | null; started_at: string; ended_at: string; duration_seconds: number; notes: string | null }
 const copy: Record<string, [string, string, string]> = {
-  'My courses': ['YOUR LEARNING', 'My courses', 'Organize the subjects you are learning and keep track of your progress.'],
-  'Study planner': ['PLAN WITH INTENTION', 'Study planner', 'Turn your goals into focused study sessions, one day at a time.'],
-  'AI tutor': ['YOUR LEARNING COMPANION', 'AI tutor', 'A dedicated space for explanations and guided revision grounded in your course PDFs and clearly separated scientific references.'],
-  'Revision center': ['REMEMBER MORE', 'Revision center', 'Build a repeatable revision routine with flashcards and practice questions.'],
-  'My skills': ['GROW EVERY DAY', 'My skills', 'Track the knowledge and practical skills you want to strengthen.'],
-  'Knowledge library': ['YOUR KNOWLEDGE BASE', 'Knowledge library', 'Keep your trusted learning resources in one organized place.'],
-  Performance: ['SEE YOUR PROGRESS', 'Performance', 'Understand your consistency and make better study decisions.'],
-  Settings: ['YOUR WORKSPACE', 'Settings', 'Personalize your StudyOS workspace and account preferences.'],
+ 'My courses':['YOUR LEARNING','My courses','Create and organize your real study subjects.'],
+ 'Study planner':['PLAN WITH INTENTION','Study planner','Plan focused sessions and record the time you actually study.'],
+ 'AI tutor':['YOUR LEARNING COMPANION','AI tutor','A source-grounded tutor will explain your own lessons and clearly separate external evidence.'],
+ 'Revision center':['REMEMBER MORE','Revision center','Practice active recall with questions and flashcards from your lessons.'],
+ 'My skills':['GROW EVERY DAY','My skills','Track the knowledge and practical skills you want to strengthen.'],
+ 'Knowledge library':['YOUR KNOWLEDGE BASE','Knowledge library','Keep your trusted learning resources in one organized place.'],
+ 'Performance':['SEE YOUR PROGRESS','Performance','Review study sessions actually recorded by your account.'],
+ 'Settings':['YOUR WORKSPACE','Settings','Personalize your StudyOS workspace and account preferences.'],
 }
-
-export default function SectionView({ active, userId }: Props) {
-  const [eyebrow, title, description] = copy[active] ?? copy['My courses']
-  const Icon = active === 'Study planner' ? CalendarDays : active === 'AI tutor' ? BrainCircuit : active === 'Revision center' ? Target : active === 'My skills' ? Zap : active === 'Knowledge library' ? Library : active === 'Performance' ? Activity : BookOpen
-  return <section className="section-workspace">
-    <div className="section-page-heading"><div className="section-page-icon"><Icon size={22} /></div><div><div className="section-overline">{eyebrow}</div><h2>{title}</h2><p>{description}</p></div></div>
-    {active === 'My courses' && <div className="section-cards">
-      <article className="section-card"><BookOpen size={20} /><h3>Human physiology</h3><p>Health sciences · Learning path</p><span className="section-progress"><i style={{width:'62%'}} /></span><small>62% progress</small></article>
-      <article className="section-card"><BrainCircuit size={20} /><h3>General pharmacology</h3><p>Pharmacology · Learning path</p><span className="section-progress"><i style={{width:'34%'}} /></span><small>34% progress</small></article>
-    </div>}
-    {active === 'Study planner' && <div className="section-card planner-card"><Clock3 size={22} /><h3>Make time for focused learning</h3><p>Your daily tasks are linked to your StudyOS account and stay synced when you sign in on another device.</p><div className="planner-note"><CheckCircle2 size={17} /> Your daily tasks are securely synced to your StudyOS account.</div></div>}
-    {active === 'AI tutor' && <div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28} /></div><h3>Your AI study companion</h3><p>The next stage will connect the tutor to your own course PDFs and retrieve external scientific sources separately, with clear citations.</p><small>SOURCE-GROUNDED AI · NEXT BUILD STAGE</small></div>}
-    {active === 'Revision center' && <div className="section-cards"><article className="section-card"><Target size={20} /><h3>Flashcards</h3><p>Short active-recall sessions.</p><small>Deck creation is planned.</small></article><article className="section-card"><CheckCircle2 size={20} /><h3>Practice questions</h3><p>Test understanding, not just memorization.</p><small>Question sets are planned.</small></article></div>}
-    {active === 'My skills' && <div className="section-cards"><article className="section-card"><Zap size={20} /><h3>Knowledge skills</h3><p>Track topics you understand confidently.</p></article><article className="section-card"><Activity size={20} /><h3>Practical skills</h3><p>Keep a record of skills to practice.</p></article></div>}
-    {active === 'Knowledge library' && <LibraryView userId={userId} />}
-    {active === 'Performance' && <div className="section-card"><Activity size={24} /><h3>Progress analytics</h3><p>Study time and learning trends will become reliable analytics once study sessions are recorded consistently.</p></div>}
-    {active === 'Settings' && <div className="section-card"><Sparkles size={24} /><h3>Personal workspace</h3><p>Language, profile and preferences will be editable after secure sign-in is implemented.</p></div>}
-  </section>
+function Courses({userId}:{userId:string}) {
+ const [items,setItems]=useState<Course[]>([]),[loading,setLoading]=useState(true),[title,setTitle]=useState(''),[subject,setSubject]=useState(''),[semester,setSemester]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const load=useCallback(async()=>{setLoading(true);const {data,error}=await supabase.from('study_courses').select('id,title,subject,semester,color,created_at').eq('user_id',userId).order('created_at',{ascending:false});if(error)setError(error.message);else setItems((data??[]) as Course[]);setLoading(false)},[userId])
+ useEffect(()=>{void load()},[load])
+ const add=async(e:React.FormEvent)=>{e.preventDefault();if(!title.trim())return;setBusy(true);setError('');const {data,error}=await supabase.from('study_courses').insert({user_id:userId,title:title.trim(),subject:subject.trim()||null,semester:semester.trim()||null}).select().single();if(error)setError(error.message);else{setItems(v=>[data as Course,...v]);setTitle('');setSubject('');setSemester('')}setBusy(false)}
+ const remove=async(id:string)=>{if(!confirm('Delete this course? Recorded study sessions will remain in your history.'))return;const {error}=await supabase.from('study_courses').delete().eq('id',id);if(error)setError(error.message);else setItems(v=>v.filter(x=>x.id!==id))}
+ return <div className="real-section-stack"><form className="real-form" onSubmit={add}><h3>Add a course</h3><div className="real-form-grid"><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Course name (e.g. Pharmacologie)" required maxLength={120}/><input value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Subject / module"/><input value={semester} onChange={e=>setSemester(e.target.value)} placeholder="Semester (e.g. S2)"/></div><button className="library-primary-button" disabled={busy}><Plus size={15}/>{busy?'Saving…':'Add course'}</button></form>{error&&<p className="library-error">{error}</p>}{loading?<p className="real-muted">Loading your courses…</p>:items.length===0?<div className="library-empty"><BookOpen size={25}/><strong>No courses yet</strong><p>Add your real modules above. StudyOS will not invent subjects or progress.</p></div>:<div className="real-course-grid">{items.map(x=><article className="real-course-card" key={x.id}><div className="real-course-icon"><BookOpen size={21}/></div><div><strong>{x.title}</strong><p>{[x.subject,x.semester].filter(Boolean).join(' · ')||'Personal course'}</p></div><button className="real-icon-button" onClick={()=>void remove(x.id)} aria-label="Delete course"><Trash2 size={15}/></button></article>)}</div>}</div>
+}
+function Planner({userId}:{userId:string}) {
+ const [courses,setCourses]=useState<Course[]>([]),[courseId,setCourseId]=useState(''),[seconds,setSeconds]=useState(0),[running,setRunning]=useState(false),[started,setStarted]=useState<number|null>(null),[sessions,setSessions]=useState<Session[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ useEffect(()=>{let alive=true;Promise.all([supabase.from('study_courses').select('id,title,subject,semester,color,created_at').eq('user_id',userId).order('title'),supabase.from('study_sessions').select('id,course_title,started_at,ended_at,duration_seconds,notes').eq('user_id',userId).gte('started_at',new Date(new Date().setHours(0,0,0,0)).toISOString()).order('started_at',{ascending:false})]).then(([c,s])=>{if(!alive)return;if(c.data)setCourses(c.data as Course[]);if(s.data)setSessions(s.data as Session[]);if(c.error)setError(c.error.message);if(s.error)setError(s.error.message);setLoading(false)});return()=>{alive=false}},[userId])
+ useEffect(()=>{if(!running)return;const id=window.setInterval(()=>setSeconds(Math.floor((Date.now()-(started??Date.now()))/1000)),1000);return()=>window.clearInterval(id)},[running,started])
+ const begin=()=>{setSeconds(0);setStarted(Date.now());setRunning(true);setError('')}
+ const finish=async()=>{if(!started)return;const ended=Date.now(),duration=Math.floor((ended-started)/1000);setRunning(false);setBusy(true);if(duration<30){setError('Study sessions shorter than 30 seconds are not saved.');setBusy(false);setSeconds(0);return}const course=courses.find(c=>c.id===courseId);const {data,error}=await supabase.from('study_sessions').insert({user_id:userId,course_id:course?.id??null,course_title:course?.title??'Independent study',started_at:new Date(started).toISOString(),ended_at:new Date(ended).toISOString(),duration_seconds:duration}).select().single();if(error)setError(error.message);else setSessions(v=>[data as Session,...v]);setStarted(null);setSeconds(0);setBusy(false)}
+ const fmt=(n:number)=>[Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(v=>String(v).padStart(2,'0')).join(':')
+ const todaySeconds=sessions.reduce((sum,s)=>sum+s.duration_seconds,0)
+ return <div className="real-section-stack"><div className="timer-panel"><div className="section-overline">FOCUS SESSION</div><div className="timer-display">{fmt(seconds)}</div><p>{running?'Your study session is running. Stay focused.':'Start the timer when you begin studying. Only recorded sessions count.'}</p><select value={courseId} onChange={e=>setCourseId(e.target.value)} disabled={running}><option value="">Independent study / no course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select><div className="timer-actions">{!running?<button className="library-primary-button" onClick={begin}><Play size={15}/>Start studying</button>:<button className="library-primary-button timer-stop" onClick={()=>void finish()} disabled={busy}><Square size={14}/>{busy?'Saving…':'Finish & save session'}</button>}</div>{error&&<p className="library-error">{error}</p>}</div><div className="real-summary-row"><div><span>TODAY'S RECORDED TIME</span><strong>{(todaySeconds/3600).toFixed(1)} h</strong></div><div><span>SESSIONS SAVED</span><strong>{sessions.length}</strong></div></div><div className="real-list-heading"><h3>Today's sessions</h3><button className="text-button" onClick={()=>window.location.reload()}><RefreshCw size={13}/> Refresh</button></div>{loading?<p className="real-muted">Loading sessions…</p>:sessions.length===0?<div className="library-empty"><Timer size={24}/><strong>No sessions recorded today</strong><p>Your study time will appear here after you finish a real timer session.</p></div>:<div className="library-item-list">{sessions.map(s=><article className="library-item" key={s.id}><div className="library-item-icon pdf"><Clock3 size={19}/></div><div className="library-item-copy"><strong>{s.course_title||'Independent study'}</strong><p>{new Date(s.started_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · {new Date(s.ended_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</p></div><strong>{Math.floor(s.duration_seconds/60)} min</strong></article>)}</div>}</div>
+}
+function Performance({userId}:{userId:string}) {
+ const [sessions,setSessions]=useState<Session[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
+ useEffect(()=>{supabase.from('study_sessions').select('id,course_title,started_at,ended_at,duration_seconds,notes').eq('user_id',userId).order('started_at',{ascending:false}).limit(100).then(({data,error})=>{if(error)setError(error.message);else setSessions((data??[]) as Session[]);setLoading(false)})},[userId])
+ const total=sessions.reduce((n,s)=>n+s.duration_seconds,0)
+ return <div className="real-section-stack"><div className="real-summary-row"><div><span>RECORDED STUDY TIME</span><strong>{(total/3600).toFixed(1)} h</strong></div><div><span>SESSIONS</span><strong>{sessions.length}</strong></div></div>{error&&<p className="library-error">{error}</p>}{loading?<p className="real-muted">Loading performance…</p>:sessions.length===0?<div className="library-empty"><Activity size={24}/><strong>Your performance history starts with your first session</strong><p>Use the Study planner timer to record real study time.</p></div>:<div className="library-item-list">{sessions.map(s=><article className="library-item" key={s.id}><div className="library-item-icon reference"><Activity size={19}/></div><div className="library-item-copy"><strong>{s.course_title||'Independent study'}</strong><p>{new Date(s.started_at).toLocaleString()}</p></div><strong>{Math.round(s.duration_seconds/60)} min</strong></article>)}</div>}</div>
+}
+export default function SectionView({active,userId}:Props) {
+ const [eyebrow,title,description]=copy[active]??copy['My courses']
+ const Icon=active==='Study planner'?CalendarDays:active==='AI tutor'?BrainCircuit:active==='Revision center'?Target:active==='My skills'?Zap:active==='Knowledge library'?Library:active==='Performance'?Activity:BookOpen
+ return <section className="section-workspace"><div className="section-page-heading"><div className="section-page-icon"><Icon size={22}/></div><div><div className="section-overline">{eyebrow}</div><h2>{title}</h2><p>{description}</p></div></div>
+ {active==='My courses'&&<Courses userId={userId}/>}
+ {active==='Study planner'&&<Planner userId={userId}/>}
+ {active==='AI tutor'&&<div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28}/></div><h3>Your AI study companion</h3><p>The next stage will connect the tutor to your own course PDFs and retrieve external scientific sources separately, with clear citations. It is not active yet.</p><small>IN DEVELOPMENT · NO GENERATED ANSWERS YET</small></div>}
+ {active==='Revision center'&&<div className="section-card"><Target size={24}/><h3>Revision tools are next</h3><p>Flashcards and QCM will be generated from your uploaded course content after PDF text extraction is implemented.</p></div>}
+ {active==='My skills'&&<div className="section-card"><Zap size={24}/><h3>Skills tracker</h3><p>Skill checklists will be added after courses and study sessions are fully working.</p></div>}
+ {active==='Knowledge library'&&<div className="section-card"><Library size={24}/><h3>Open your learning library</h3><p>Course PDFs and scientific references are managed in your library.</p></div>}
+ {active==='Performance'&&<Performance userId={userId}/>}
+ {active==='Settings'&&<div className="section-card"><Sparkles size={24}/><h3>Account settings</h3><p>Sign-in and sign-out are available from your profile menu. More preferences are coming.</p></div>}
+ </section>
 }
