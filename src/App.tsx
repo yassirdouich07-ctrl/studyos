@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import SectionView from './SectionView'
+import { supabase } from './lib/supabase'
+import type { User } from '@supabase/supabase-js'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, BookOpen,
   BrainCircuit, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp,
@@ -23,12 +25,71 @@ const progressNav: NavItem[] = [
   { label: 'Performance', icon: Activity },
 ]
 
-const initialTasks = [
-  { title: 'Review cardiac physiology', detail: 'My courses · 35 min', time: '09:30', done: true },
-  { title: 'Complete pharmacology flashcards', detail: 'Revision center · 20 min', time: '11:00', done: false },
-  { title: 'Read the next epidemiology chapter', detail: 'Knowledge library · 45 min', time: '15:30', done: false },
-]
 
+type StudyTask = {
+  id: string
+  user_id: string
+  title: string
+  detail: string
+  scheduled_time: string
+  is_completed: boolean
+}
+
+function AuthScreen() {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      if (mode === 'signup') {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(), password, options: { data: { display_name: displayName.trim() } },
+        })
+        if (signUpError) throw signUpError
+        if (data.user && displayName.trim()) {
+          await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', data.user.id)
+        }
+        if (!data.session) setMessage('Account created. Check your email to confirm your account, then sign in.')
+        else setMessage('Your account is ready. Welcome to StudyOS!')
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (signInError) throw signInError
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="auth-screen">
+      <form className="auth-card" onSubmit={submit}>
+        <div className="auth-brand"><span className="auth-brand-mark"><Command size={21} /></span><strong>study<span>OS</span></strong></div>
+        <div className="eyebrow"><span className="eyebrow-dot" /> YOUR PERSONAL LEARNING SPACE</div>
+        <h1>{mode === 'signin' ? 'Welcome back.' : 'Create your workspace.'}</h1>
+        <p className="auth-subtitle">{mode === 'signin' ? 'Sign in to continue your learning journey.' : 'Your study tasks and progress, all in one place.'}</p>
+        {mode === 'signup' && <label className="auth-label">Your name<input value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="e.g. Yassir" autoComplete="name" /></label>}
+        <label className="auth-label">Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required /></label>
+        <label className="auth-label">Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={6} required /></label>
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        {message && <p className="auth-message" role="status">{message}</p>}
+        <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowRight size={16} /></button>
+        <p className="auth-switch">{mode === 'signin' ? 'New to StudyOS?' : 'Already have an account?'} <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setMessage('') }}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</button></p>
+        <p className="auth-privacy">Your tasks are private and only visible to your account.</p>
+      </form>
+    </main>
+  )
+}
 const days = [
   { day: 'Mon', date: '24', hours: 2.5 },
   { day: 'Tue', date: '25', hours: 3.5 },
@@ -41,14 +102,65 @@ const days = [
 
 function App() {
   const [active, setActive] = useState('Overview')
-  const [tasks, setTasks] = useState(() => { try { const saved = window.localStorage.getItem('studyos.tasks.v1'); return saved ? JSON.parse(saved) as typeof initialTasks : initialTasks } catch { return initialTasks } })
+  const [user, setUser] = useState<User | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [tasks, setTasks] = useState<StudyTask[]>([])
+  const [tasksLoading, setTasksLoading] = useState(false)
+  const [taskError, setTaskError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
-  const completed = tasks.filter((task) => task.done).length
-  useEffect(() => { window.localStorage.setItem('studyos.tasks.v1', JSON.stringify(tasks)) }, [tasks])
+  const completed = tasks.filter((task) => task.is_completed).length
+  const completionRate = tasks.length ? Math.round(completed / tasks.length * 100) : 0
 
-  const toggleTask = (index: number) => {
-    setTasks((current) => current.map((task, i) => i === index ? { ...task, done: !task.done } : task))
+  useEffect(() => {
+    let mounted = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) { setUser(data.session?.user ?? null); setAuthLoading(false) }
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      setAuthLoading(false)
+    })
+    return () => { mounted = false; subscription.unsubscribe() }
+  }, [])
+
+  useEffect(() => {
+    if (!user) { setTasks([]); return }
+    let activeRequest = true
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' })
+    setTasksLoading(true)
+    setTaskError('')
+    supabase.from('study_tasks').select('id,user_id,title,detail,scheduled_time,is_completed').eq('task_date', today).order('created_at', { ascending: true })
+      .then(({ data, error }) => {
+        if (!activeRequest) return
+        if (error) setTaskError(error.message)
+        else setTasks((data ?? []) as StudyTask[])
+        setTasksLoading(false)
+      })
+    return () => { activeRequest = false }
+  }, [user])
+
+  const toggleTask = async (task: StudyTask) => {
+    setTaskError('')
+    const nextValue = !task.is_completed
+    const { error } = await supabase.from('study_tasks').update({ is_completed: nextValue }).eq('id', task.id)
+    if (error) { setTaskError(error.message); return }
+    setTasks(current => current.map(item => item.id === task.id ? { ...item, is_completed: nextValue } : item))
   }
+
+  const addTask = async () => {
+    const title = window.prompt('What would you like to study today?')
+    if (!title?.trim() || !user) return
+    setTaskError('')
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' })
+    const { data, error } = await supabase.from('study_tasks').insert({
+      user_id: user.id, title: title.trim(), detail: 'Personal study · 25 min', scheduled_time: 'Later', task_date: today,
+    }).select('id,user_id,title,detail,scheduled_time,is_completed').single()
+    if (error) { setTaskError(error.message); return }
+    setTasks(current => [...current, data as StudyTask])
+  }
+
+  if (authLoading) return <main className="auth-screen"><div className="auth-loading">Preparing your learning space…</div></main>
+  if (!user) return <AuthScreen />
 
   return (
     <div className="app-shell">
@@ -92,8 +204,8 @@ function App() {
         <button className="nav-item settings-item" onClick={() => setActive('Settings')}><Settings2 size={18} /><span>Settings</span></button>
         <div className="profile-mini">
           <div className="profile-avatar">YD</div>
-          <div className="profile-copy"><strong>My profile</strong><span>Personal account</span></div>
-          <MoreHorizontal size={19} className="muted-icon" />
+          <div className="profile-copy"><strong>{user.email?.split('@')[0] || 'My profile'}</strong><span>Personal account</span></div>
+          <button className="profile-signout" onClick={() => supabase.auth.signOut()} title="Sign out" aria-label="Sign out"><MoreHorizontal size={19} /></button>
         </div>
       </aside>
 
@@ -108,7 +220,7 @@ function App() {
           <div className="topbar-actions">
             <button className="search-trigger"><Search size={16} /><span>Search anything...</span><kbd>⌘ K</kbd></button>
             <button className="icon-button notification-button" aria-label="Notifications"><Bell size={18} /><i /></button>
-            <div className="top-avatar">YD</div>
+            <button className="top-avatar top-avatar-button" onClick={() => supabase.auth.signOut()} title="Sign out">{(user.email?.[0] || 'S').toUpperCase()}</button>
           </div>
         </header>
 
@@ -175,19 +287,21 @@ function App() {
                 <div><div className="section-overline">STAY ON TRACK</div><h3>Today's focus</h3></div>
                 <button className="text-button" onClick={() => setActive('Study planner')}>View planner <ArrowRight size={14} /></button>
               </div>
-              <div className="task-progress-row"><span>{completed} of {tasks.length} tasks completed</span><span>{Math.round(completed / tasks.length * 100)}%</span></div>
-              <div className="task-progress"><span style={{ width: (completed / tasks.length * 100) + '%' }} /></div>
+              <div className="task-progress-row"><span>{tasksLoading ? 'Loading your tasks…' : `${completed} of ${tasks.length} tasks completed`}</span><span>{completionRate}%</span></div>
+              <div className="task-progress"><span style={{ width: completionRate + '%' }} /></div>
+              {taskError && <p className="task-error" role="alert">{taskError}</p>}
               <div className="task-list">
-                {tasks.map((task, index) => (
-                  <button key={task.title} className={`task-row ${task.done ? 'task-done' : ''}`} onClick={() => toggleTask(index)}>
-                    <span className={`task-check ${task.done ? 'checked' : ''}`}>{task.done && <Check size={13} />}</span>
+                {tasks.map((task) => (
+                  <button key={task.id} className={'task-row ' + (task.is_completed ? 'task-done' : '')} onClick={() => toggleTask(task)} disabled={tasksLoading}>
+                    <span className={'task-check ' + (task.is_completed ? 'checked' : '')}>{task.is_completed && <Check size={13} />}</span>
                     <span className="task-copy"><strong>{task.title}</strong><small>{task.detail}</small></span>
-                    <span className="task-time">{task.time}</span>
+                    <span className="task-time">{task.scheduled_time}</span>
                     <ChevronRight size={15} className="task-chevron" />
                   </button>
                 ))}
+                {!tasksLoading && tasks.length === 0 && <p className="tasks-empty">No study tasks yet. Add your first task and make today count.</p>}
               </div>
-              <button className="add-task" onClick={() => { const title = window.prompt('What would you like to study?'); if (title?.trim()) setTasks((current) => [...current, { title: title.trim(), detail: 'Personal study · 25 min', time: 'Later', done: false }]) }}><Plus size={15} /> Add a task</button>
+              <button className="add-task" onClick={addTask}><Plus size={15} /> Add a task</button>
             </section>
 
             <section className="panel week-panel">
