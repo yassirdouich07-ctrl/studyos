@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Activity, BookOpen, BrainCircuit, CalendarDays, Clock3, Library, Plus, Sparkles, Target, Trash2, Zap, Play, Square, Timer, RefreshCw, RotateCcw, Eye, CheckCircle2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LibraryView from './LibraryView'
+import ActivityHub from './ActivityHub'
 
 type Props = { active: string; userId: string }
 type Course = { id: string; title: string; subject: string | null; semester: string | null; color: string; created_at: string }
@@ -14,6 +15,7 @@ const copy: Record<string, [string, string, string]> = {
  'My skills':['GROW EVERY DAY','My skills','Track the knowledge and practical skills you want to strengthen.'],
  'Knowledge library':['YOUR KNOWLEDGE BASE','Knowledge library','Keep your trusted learning resources in one organized place.'],
  'Performance':['SEE YOUR PROGRESS','Performance','Review study sessions actually recorded by your account.'],
+ 'Activity hub':['LEARNING ACTIVITY','Activity hub','Bring the useful parts of your AI and research work into one private learning timeline.'],
  'Settings':['YOUR WORKSPACE','Settings','Personalize your StudyOS workspace and account preferences.'],
 }
 function Courses({userId}:{userId:string}) {
@@ -158,7 +160,7 @@ function NotesPanel({userId}:{userId:string}) {
 }
 \nexport default function SectionView({active,userId}:Props) {
  const [eyebrow,title,description]=copy[active]??copy['My courses']
- const Icon=active==='Study planner'?CalendarDays:active==='AI tutor'?BrainCircuit:active==='Revision center'?Target:active==='My skills'?Zap:active==='Knowledge library'?Library:active==='Performance'?Activity:BookOpen
+ const Icon=active==='Study planner'?CalendarDays:active==='AI tutor'?BrainCircuit:active==='Revision center'?Target:active==='My skills'?Zap:active==='Knowledge library'?Library:active==='Performance'||active==='Activity hub'?Activity:BookOpen
  return <section className="section-workspace"><div className="section-page-heading"><div className="section-page-icon"><Icon size={22}/></div><div><div className="section-overline">{eyebrow}</div><h2>{title}</h2><p>{description}</p></div></div>
  {active==='My courses'&&<Courses userId={userId}/>}
  {active==='Study planner'&&<Planner userId={userId}/>}
@@ -167,6 +169,7 @@ function NotesPanel({userId}:{userId:string}) {
  {active==='My skills'&&<div className="section-card"><Zap size={24}/><h3>Skills tracker</h3><p>Skill checklists will be added after courses and study sessions are fully working.</p></div>}
  {active==='Knowledge library'&&<><NotesPanel userId={userId}/><LibraryView userId={userId}/></>}
  {active==='Performance'&&<Performance userId={userId}/>}
+ {active==='Activity hub'&&<ActivityHub userId={userId}/>}
  {active==='Settings'&&<div className="section-card"><Sparkles size={24}/><h3>Account settings</h3><p>Sign-in and sign-out are available from your profile menu. More preferences are coming.</p></div>}
  </section>
 }
