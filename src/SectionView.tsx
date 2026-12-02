@@ -108,7 +108,55 @@ function RevisionCenter({userId}:{userId:string}) {
  </div>;
 }
 
-export default function SectionView({active,userId}:Props) {
+
+type StudyNote = {id:string;course_id:string|null;course_title:string|null;title:string;content:string;updated_at:string}
+function NotesPanel({userId}:{userId:string}) {
+ const [notes,setNotes]=useState<StudyNote[]>([]);
+ const [courses,setCourses]=useState<Course[]>([]);
+ const [title,setTitle]=useState('');
+ const [content,setContent]=useState('');
+ const [courseId,setCourseId]=useState('');
+ const [editing,setEditing]=useState<string|null>(null);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const load=useCallback(async()=>{
+  setLoading(true);
+  const [n,c]=await Promise.all([
+   supabase.from('study_notes').select('id,course_id,course_title,title,content,updated_at').eq('user_id',userId).order('updated_at',{ascending:false}),
+   supabase.from('study_courses').select('id,title,subject,semester,color,created_at').eq('user_id',userId).order('title')
+  ]);
+  if(n.error)setError(n.error.message);else setNotes((n.data??[]) as StudyNote[]);
+  if(c.data)setCourses(c.data as Course[]);
+  setLoading(false);
+ },[userId]);
+ useEffect(()=>{void load()},[load]);
+ const reset=()=>{setTitle('');setContent('');setCourseId('');setEditing(null)};
+ const save=async(e:FormEvent)=>{
+  e.preventDefault();if(!title.trim())return;setBusy(true);setError('');
+  const course=courses.find(item=>item.id===courseId);
+  const payload={title:title.trim(),content,course_id:course?.id??null,course_title:course?.title??null,updated_at:new Date().toISOString()};
+  const result=editing
+   ? await supabase.from('study_notes').update(payload).eq('id',editing).eq('user_id',userId)
+   : await supabase.from('study_notes').insert({...payload,user_id:userId});
+  if(result.error)setError(result.error.message);else{reset();await load()}
+  setBusy(false);
+ };
+ const edit=(note:StudyNote)=>{setEditing(note.id);setTitle(note.title);setContent(note.content);setCourseId(note.course_id??'');window.scrollTo({top:0,behavior:'smooth'})};
+ const remove=async(id:string)=>{if(!window.confirm('Delete this note?'))return;const {error}=await supabase.from('study_notes').delete().eq('id',id);if(error)setError(error.message);else setNotes(value=>value.filter(note=>note.id!==id))};
+ return <div className="notes-panel">
+  <form className="real-form" onSubmit={save}><h3>{editing?'Edit study note':'Quick study notes'}</h3>
+   <select value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">No course selected</option>{courses.map(course=><option key={course.id} value={course.id}>{course.title}</option>)}</select>
+   <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Note title (e.g. Pharmacocinétique)" required maxLength={180}/>
+   <textarea value={content} onChange={e=>setContent(e.target.value)} placeholder="Write your explanation, definitions, examples or questions…" rows={5}/>
+   <div className="notes-actions"><button className="library-primary-button" disabled={busy}><Plus size={15}/>{busy?'Saving…':editing?'Update note':'Save note'}</button>{editing&&<button type="button" className="text-button" onClick={reset}>Cancel</button>}</div>
+  </form>
+  {error&&<p className="library-error">{error}</p>}
+  <div className="real-list-heading"><h3>Your notes</h3><span className="real-muted">{notes.length} saved</span></div>
+  {loading?<p className="real-muted">Loading notes…</p>:notes.length===0?<div className="library-empty"><BookOpen size={24}/><strong>No notes saved yet</strong><p>Keep your own explanations and summaries here, linked to the relevant course.</p></div>:<div className="notes-grid">{notes.map(note=><article className="note-card" key={note.id}><div className="note-card-meta">{note.course_title||'GENERAL NOTE'} · {new Date(note.updated_at).toLocaleDateString()}</div><h4>{note.title}</h4><p>{note.content||'No content yet.'}</p><div><button className="text-button" onClick={()=>edit(note)}>Edit</button><button className="text-button note-delete" onClick={()=>void remove(note.id)}>Delete</button></div></article>)}</div>}
+ </div>
+}
+\nexport default function SectionView({active,userId}:Props) {
  const [eyebrow,title,description]=copy[active]??copy['My courses']
  const Icon=active==='Study planner'?CalendarDays:active==='AI tutor'?BrainCircuit:active==='Revision center'?Target:active==='My skills'?Zap:active==='Knowledge library'?Library:active==='Performance'?Activity:BookOpen
  return <section className="section-workspace"><div className="section-page-heading"><div className="section-page-icon"><Icon size={22}/></div><div><div className="section-overline">{eyebrow}</div><h2>{title}</h2><p>{description}</p></div></div>
@@ -117,7 +165,7 @@ export default function SectionView({active,userId}:Props) {
  {active==='AI tutor'&&<div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28}/></div><h3>Your AI study companion</h3><p>The next stage will connect the tutor to your own course PDFs and retrieve external scientific sources separately, with clear citations. It is not active yet.</p><small>IN DEVELOPMENT · NO GENERATED ANSWERS YET</small></div>}
  {active==='Revision center'&&<RevisionCenter userId={userId} />}
  {active==='My skills'&&<div className="section-card"><Zap size={24}/><h3>Skills tracker</h3><p>Skill checklists will be added after courses and study sessions are fully working.</p></div>}
- {active==='Knowledge library'&&<LibraryView userId={userId} />}
+ {active==='Knowledge library'&&<><NotesPanel userId={userId}/><LibraryView userId={userId}/></>}
  {active==='Performance'&&<Performance userId={userId}/>}
  {active==='Settings'&&<div className="section-card"><Sparkles size={24}/><h3>Account settings</h3><p>Sign-in and sign-out are available from your profile menu. More preferences are coming.</p></div>}
  </section>
