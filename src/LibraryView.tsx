@@ -86,7 +86,7 @@ export default function LibraryView({ userId }: Props) {
     const { error: rowError } = await supabase.from('study_library_items').insert({
       user_id: userId, source_type: 'course_pdf',
       title: file.name.replace(/\.pdf$/i, ''), subject: null, semester: null,
-      storage_path: path, description: 'Uploaded course document',
+      storage_path: path, subject: subject.trim() || null, semester: semester.trim() || null, description: 'Uploaded course document',
     })
     if (rowError) {
       await supabase.storage.from('study-pdfs').remove([path])
@@ -159,7 +159,7 @@ export default function LibraryView({ userId }: Props) {
         <label className="library-search"><Search size={15} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search your library…" /></label>
       </div>
       <div className="library-actions">
-        {tab === 'course_pdf' ? <label className="library-primary-button"><UploadCloud size={16} /> {busy ? 'Working…' : 'Upload course PDF'}<input type="file" accept="application/pdf,.pdf" onChange={uploadPdf} disabled={busy} /></label> : <button className="library-primary-button" onClick={() => setShowForm(value => !value)}><Plus size={16} /> Add scientific reference</button>}
+        {tab === 'course_pdf' ? <div className="pdf-upload-controls"><input aria-label="Subject" value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject (optional)" /><input aria-label="Semester" value={semester} onChange={e => setSemester(e.target.value)} placeholder="Semester (e.g. S2)" /><label className="library-primary-button"><UploadCloud size={16} /> {busy ? 'Working…' : 'Choose PDF'}<input type="file" accept="application/pdf,.pdf" onChange={uploadPdf} disabled={busy} /></label></div> : <button className="library-primary-button" onClick={() => setShowForm(value => !value)}><Plus size={16} /> Add scientific reference</button>}
         <span>Private to your account · PDFs up to 25 MB</span>
       </div>
       {showForm && tab === 'scientific_reference' && <form className="reference-form" onSubmit={addReference}>
