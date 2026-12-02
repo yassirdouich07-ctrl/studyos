@@ -22,6 +22,7 @@ const progressNav: NavItem[] = [
   { label: 'My skills', icon: Zap },
   { label: 'Knowledge library', icon: Library },
   { label: 'Performance', icon: Activity },
+  { label: 'Activity hub', icon: Activity },
 ]
 
 
