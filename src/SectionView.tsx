@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Activity, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, Clock3, Library, Plus, Sparkles, Target, Trash2, Zap, Play, Square, Timer, RefreshCw } from 'lucide-react'
+import { Activity, BookOpen, BrainCircuit, CalendarDays, Clock3, Library, Plus, Sparkles, Target, Trash2, Zap, Play, Square, Timer, RefreshCw } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LibraryView from './LibraryView'
 
@@ -49,7 +49,7 @@ export default function SectionView({active,userId}:Props) {
  {active==='AI tutor'&&<div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28}/></div><h3>Your AI study companion</h3><p>The next stage will connect the tutor to your own course PDFs and retrieve external scientific sources separately, with clear citations. It is not active yet.</p><small>IN DEVELOPMENT · NO GENERATED ANSWERS YET</small></div>}
  {active==='Revision center'&&<div className="section-card"><Target size={24}/><h3>Revision tools are next</h3><p>Flashcards and QCM will be generated from your uploaded course content after PDF text extraction is implemented.</p></div>}
  {active==='My skills'&&<div className="section-card"><Zap size={24}/><h3>Skills tracker</h3><p>Skill checklists will be added after courses and study sessions are fully working.</p></div>}
- {active==='Knowledge library'&&<LibraryView userId={userId}/ >}
+ {active==='Knowledge library'&&<LibraryView userId={userId} />}
  {active==='Performance'&&<Performance userId={userId}/>}
  {active==='Settings'&&<div className="section-card"><Sparkles size={24}/><h3>Account settings</h3><p>Sign-in and sign-out are available from your profile menu. More preferences are coming.</p></div>}
  </section>
