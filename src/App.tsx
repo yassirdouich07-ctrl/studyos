@@ -234,7 +234,7 @@ function App() {
             <button className="date-pill"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} <ChevronDown size={14} /></button>
           </section>
 
-          {active !== "Overview" && <SectionView active={active} />}
+          {active !== "Overview" && <SectionView active={active} userId={user.id} />}
 
           <section className="hero-card">
             <div className="hero-content">
