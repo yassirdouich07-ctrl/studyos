@@ -6,12 +6,12 @@ type Props = { active: string; userId: string }
 const copy: Record<string, [string, string, string]> = {
   'My courses': ['YOUR LEARNING', 'My courses', 'Organize the subjects you are learning and keep track of your progress.'],
   'Study planner': ['PLAN WITH INTENTION', 'Study planner', 'Turn your goals into focused study sessions, one day at a time.'],
-  'AI tutor': ['YOUR LEARNING COMPANION', 'AI tutor', 'A dedicated space for explanations and guided revision. AI connection will be added in a later phase.'],
+  'AI tutor': ['YOUR LEARNING COMPANION', 'AI tutor', 'A dedicated space for explanations and guided revision grounded in your course PDFs and clearly separated scientific references.'],
   'Revision center': ['REMEMBER MORE', 'Revision center', 'Build a repeatable revision routine with flashcards and practice questions.'],
   'My skills': ['GROW EVERY DAY', 'My skills', 'Track the knowledge and practical skills you want to strengthen.'],
   'Knowledge library': ['YOUR KNOWLEDGE BASE', 'Knowledge library', 'Keep your trusted learning resources in one organized place.'],
   Performance: ['SEE YOUR PROGRESS', 'Performance', 'Understand your consistency and make better study decisions.'],
-  Settings: ['YOUR WORKSPACE', 'Settings', 'Personalize your StudyOS workspace. Account settings arrive with authentication.'],
+  Settings: ['YOUR WORKSPACE', 'Settings', 'Personalize your StudyOS workspace and account preferences.'],
 }
 
 export default function SectionView({ active, userId }: Props) {
@@ -23,8 +23,8 @@ export default function SectionView({ active, userId }: Props) {
       <article className="section-card"><BookOpen size={20} /><h3>Human physiology</h3><p>Health sciences · Learning path</p><span className="section-progress"><i style={{width:'62%'}} /></span><small>62% progress</small></article>
       <article className="section-card"><BrainCircuit size={20} /><h3>General pharmacology</h3><p>Pharmacology · Learning path</p><span className="section-progress"><i style={{width:'34%'}} /></span><small>34% progress</small></article>
     </div>}
-    {active === 'Study planner' && <div className="section-card planner-card"><Clock3 size={22} /><h3>Make time for focused learning</h3><p>Your dashboard checklist is saved on this device and stays available after refresh. Add and complete tasks from Overview.</p><div className="planner-note"><CheckCircle2 size={17} /> Your daily tasks are stored locally on this device.</div></div>}
-    {active === 'AI tutor' && <div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28} /></div><h3>Your AI study companion</h3><p>The tutor interface will be connected to a secure AI service after the core study tools and authentication are tested.</p><small>AI CONNECTION · PLANNED</small></div>}
+    {active === 'Study planner' && <div className="section-card planner-card"><Clock3 size={22} /><h3>Make time for focused learning</h3><p>Your daily tasks are linked to your StudyOS account and stay synced when you sign in on another device.</p><div className="planner-note"><CheckCircle2 size={17} /> Your daily tasks are securely synced to your StudyOS account.</div></div>}
+    {active === 'AI tutor' && <div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28} /></div><h3>Your AI study companion</h3><p>The next stage will connect the tutor to your own course PDFs and retrieve external scientific sources separately, with clear citations.</p><small>SOURCE-GROUNDED AI · NEXT BUILD STAGE</small></div>}
     {active === 'Revision center' && <div className="section-cards"><article className="section-card"><Target size={20} /><h3>Flashcards</h3><p>Short active-recall sessions.</p><small>Deck creation is planned.</small></article><article className="section-card"><CheckCircle2 size={20} /><h3>Practice questions</h3><p>Test understanding, not just memorization.</p><small>Question sets are planned.</small></article></div>}
     {active === 'My skills' && <div className="section-cards"><article className="section-card"><Zap size={20} /><h3>Knowledge skills</h3><p>Track topics you understand confidently.</p></article><article className="section-card"><Activity size={20} /><h3>Practical skills</h3><p>Keep a record of skills to practice.</p></article></div>}
     {active === 'Knowledge library' && <LibraryView userId={userId} />}
