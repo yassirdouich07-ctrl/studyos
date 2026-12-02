@@ -3,11 +3,10 @@ import SectionView from './SectionView'
 import { supabase } from './lib/supabase'
 import type { User } from '@supabase/supabase-js'
 import {
-  Activity, ArrowRight, ArrowUpRight, Bell, BookOpen,
-  BrainCircuit, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp,
-  Clock3, Command, Flame, GraduationCap, LayoutDashboard, Library,
-  Menu, MoreHorizontal, Play, Plus, Search, Settings2, Sparkles, Target,
-  X, Zap
+  ArrowRight, Bell, BookOpen, BrainCircuit, CalendarDays, Check,
+  ChevronDown, ChevronRight, CircleHelp, Command, Flame, GraduationCap,
+  LayoutDashboard, Library, Menu, MoreHorizontal, Plus, Search, Settings2,
+  Sparkles, X, Zap
 } from 'lucide-react'
 
 type NavItem = { label: string; icon: typeof LayoutDashboard }
@@ -25,6 +24,8 @@ const progressNav: NavItem[] = [
   { label: 'Performance', icon: Activity },
 ]
 
+
+type LibrarySummaryItem = { id: string; title: string; subject: string | null; semester: string | null; source_type: 'course_pdf' | 'scientific_reference' }
 
 type StudyTask = {
   id: string
@@ -90,26 +91,21 @@ function AuthScreen() {
     </main>
   )
 }
-const days = [
-  { day: 'Mon', date: '24', hours: 2.5 },
-  { day: 'Tue', date: '25', hours: 3.5 },
-  { day: 'Wed', date: '26', hours: 1.5 },
-  { day: 'Thu', date: '27', hours: 4 },
-  { day: 'Fri', date: '28', hours: 2.8 },
-  { day: 'Sat', date: '29', hours: 1.2 },
-  { day: 'Sun', date: '30', hours: 0.6 },
-]
-
 function App() {
   const [active, setActive] = useState('Overview')
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [tasks, setTasks] = useState<StudyTask[]>([])
   const [tasksLoading, setTasksLoading] = useState(false)
+  const [libraryItems, setLibraryItems] = useState<LibrarySummaryItem[]>([])
+  const [libraryLoading, setLibraryLoading] = useState(false)
   const [taskError, setTaskError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const completed = tasks.filter((task) => task.is_completed).length
   const completionRate = tasks.length ? Math.round(completed / tasks.length * 100) : 0
+  const coursePdfCount = libraryItems.filter(item => item.source_type === 'course_pdf').length
+  const referenceCount = libraryItems.filter(item => item.source_type === 'scientific_reference').length
+  const recentPdfs = libraryItems.filter(item => item.source_type === 'course_pdf').slice(0, 3)
 
   useEffect(() => {
     let mounted = true
@@ -135,6 +131,22 @@ function App() {
         if (error) setTaskError(error.message)
         else setTasks((data ?? []) as StudyTask[])
         setTasksLoading(false)
+      })
+    return () => { activeRequest = false }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) { setLibraryItems([]); return }
+    let activeRequest = true
+    setLibraryLoading(true)
+    supabase.from('study_library_items')
+      .select('id,title,subject,semester,source_type')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!activeRequest) return
+        if (!error) setLibraryItems((data ?? []) as LibrarySummaryItem[])
+        setLibraryLoading(false)
       })
     return () => { activeRequest = false }
   }, [user])
@@ -255,30 +267,10 @@ function App() {
           </section>
 
           <section className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-top"><span className="stat-icon teal"><Clock3 size={17} /></span><span className="stat-trend positive"><ArrowUpRight size={13} /> 12%</span></div>
-              <div className="stat-value">18.5 <small>hrs</small></div>
-              <div className="stat-label">Study time this week</div>
-              <div className="mini-bars">{[24, 42, 33, 66, 49, 82, 57, 72, 44, 91, 65, 78].map((h, i) => <i key={i} style={{ height: h + '%' }} />)}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-top"><span className="stat-icon purple"><BookOpen size={17} /></span><span className="stat-note">This month</span></div>
-              <div className="stat-value">06 <small>courses</small></div>
-              <div className="stat-label">Learning in progress</div>
-              <div className="stat-bottom-line"><span style={{ width: '68%' }} /></div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-top"><span className="stat-icon orange"><Flame size={17} /></span><span className="stat-trend positive"><ArrowUpRight size={13} /> +2 days</span></div>
-              <div className="stat-value">07 <small>days</small></div>
-              <div className="stat-label">Current learning streak</div>
-              <div className="streak-dots">{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < 6 ? 'filled' : ''} />)}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-top"><span className="stat-icon blue"><Target size={17} /></span><span className="stat-note">Weekly goal</span></div>
-              <div className="stat-value">74<small>%</small></div>
-              <div className="stat-label">Goal completion</div>
-              <div className="goal-track"><span /></div>
-            </div>
+            <div className="stat-card"><div className="stat-top"><span className="stat-icon teal"><BookOpen size={17} /></span><span className="stat-note">Your account</span></div><div className="stat-value">{libraryLoading ? '—' : coursePdfCount.toString().padStart(2, '0')} <small>PDFs</small></div><div className="stat-label">Course documents uploaded</div></div>
+            <div className="stat-card"><div className="stat-top"><span className="stat-icon purple"><Library size={17} /></span><span className="stat-note">External sources</span></div><div className="stat-value">{libraryLoading ? '—' : referenceCount.toString().padStart(2, '0')} <small>refs</small></div><div className="stat-label">Scientific references saved</div></div>
+            <div className="stat-card"><div className="stat-top"><span className="stat-icon orange"><Check size={17} /></span><span className="stat-note">Today</span></div><div className="stat-value">{tasksLoading ? '—' : tasks.length.toString().padStart(2, '0')} <small>tasks</small></div><div className="stat-label">{completed} completed · {Math.max(tasks.length - completed, 0)} remaining</div></div>
+            <div className="stat-card"><div className="stat-top"><span className="stat-icon blue"><GraduationCap size={17} /></span><span className="stat-note">Study tracker</span></div><div className="stat-value">— <small>hrs</small></div><div className="stat-label">Study time not tracked yet</div></div>
           </section>
 
           <div className="content-grid">
@@ -305,46 +297,24 @@ function App() {
             </section>
 
             <section className="panel week-panel">
-              <div className="panel-heading">
-                <div><div className="section-overline">YOUR CONSISTENCY</div><h3>Weekly activity</h3></div>
-                <button className="select-period">This week <ChevronDown size={13} /></button>
-              </div>
-              <div className="week-total"><strong>18.5h</strong><span className="positive"><ArrowUpRight size={13} /> 12%</span><small>vs. last week</small></div>
-              <div className="weekly-chart">
-                {days.map((day) => <div className="chart-column" key={day.day}>
-                  <div className="chart-bar-wrap"><div className={`chart-bar ${day.day === 'Thu' ? 'bar-highlight' : ''}`} style={{ height: (day.hours / 4.5 * 100) + '%' }}><span>{day.hours}h</span></div></div>
-                  <span className="chart-day">{day.day}</span>
-                </div>)}
-              </div>
-              <div className="chart-footnote"><span><i /> Daily study hours</span><span>Goal: 3h / day</span></div>
+              <div className="panel-heading"><div><div className="section-overline">REAL STUDY DATA</div><h3>Study activity</h3></div></div>
+              <div className="activity-empty"><div className="activity-empty-icon"><GraduationCap size={24} /></div><strong>Study time tracking is not active yet</strong><p>We won't display hours or progress estimates until a real study timer is recording your sessions.</p><button className="text-button" onClick={() => setActive('Study planner')}>Open study planner <ArrowRight size={14} /></button></div>
             </section>
           </div>
 
           <div className="content-grid lower-grid">
             <section className="panel continue-panel">
-              <div className="panel-heading">
-                <div><div className="section-overline">PICK UP WHERE YOU LEFT OFF</div><h3>Continue learning</h3></div>
-                <button className="icon-button subtle-icon" aria-label="More courses"><MoreHorizontal size={19} /></button>
-              </div>
-              <div className="course-card">
-                <div className="course-art course-art-teal"><div className="course-art-circle" /><Activity size={31} /></div>
-                <div className="course-info"><span className="course-category">HEALTH SCIENCES</span><strong>Human physiology</strong><small>Chapter 04 · Cardiovascular system</small><div className="course-progress"><span style={{ width: '62%' }} /></div><small className="course-progress-label">62% completed</small></div>
-                <button className="course-play" aria-label="Continue course" onClick={() => setActive('My courses')}><Play size={16} fill="currentColor" /></button>
-              </div>
-              <div className="course-card">
-                <div className="course-art course-art-purple"><div className="course-art-circle" /><BrainCircuit size={31} /></div>
-                <div className="course-info"><span className="course-category purple-text">PHARMACOLOGY</span><strong>General pharmacology</strong><small>Chapter 02 · Drug absorption</small><div className="course-progress"><span className="purple-progress" style={{ width: '34%' }} /></div><small className="course-progress-label">34% completed</small></div>
-                <button className="course-play" aria-label="Continue course" onClick={() => setActive('My courses')}><Play size={16} fill="currentColor" /></button>
-              </div>
+              <div className="panel-heading"><div><div className="section-overline">YOUR UPLOADED MATERIAL</div><h3>Continue learning</h3></div><button className="text-button" onClick={() => setActive('Knowledge library')}>Open library <ArrowRight size={14} /></button></div>
+              {libraryLoading ? <p className="tasks-empty">Loading your library…</p> : recentPdfs.length === 0 ? <div className="activity-empty compact"><strong>No course PDFs yet</strong><p>Upload a lesson from Knowledge library and it will appear here. No sample courses are shown.</p><button className="text-button" onClick={() => setActive('Knowledge library')}>Add your first PDF <ArrowRight size={14} /></button></div> : recentPdfs.map(item => (
+                <div className="course-card" key={item.id}><div className="course-art course-art-teal"><div className="course-art-circle" /><BookOpen size={25} /></div><div className="course-info"><span className="course-category">{item.semester || 'YOUR COURSE PDF'}</span><strong>{item.title}</strong><small>{item.subject || 'Course material'}</small></div><button className="course-play" aria-label="Open knowledge library" onClick={() => setActive('Knowledge library')}><ArrowRight size={15} /></button></div>
+              ))}
             </section>
-
             <section className="ai-card">
-              <div className="ai-card-top"><div className="ai-badge"><Sparkles size={15} /> STUDYOS INTELLIGENCE</div><span className="ai-status"><i /> READY TO HELP</span></div>
+              <div className="ai-card-top"><div className="ai-badge"><Sparkles size={15} /> STUDYOS INTELLIGENCE</div><span className="ai-status"><i /> IN DEVELOPMENT</span></div>
               <div className="ai-illustration"><div className="ai-ring ring-a" /><div className="ai-ring ring-b" /><div className="ai-core"><BrainCircuit size={35} /></div><span className="ai-star star-a">✦</span><span className="ai-star star-b">✧</span></div>
-              <h3>A little help goes<br />a long way.</h3>
-              <p>Ask questions, simplify complex topics, or build a study plan with your personal AI tutor.</p>
-              <button className="ai-button" onClick={() => setActive('AI tutor')}>Meet your AI tutor <ArrowRight size={15} /></button>
-              <div className="ai-footnote"><CircleHelp size={13} /> Your learning companion, whenever you need it.</div>
+              <h3>Your AI tutor<br />is being built.</h3><p>The next step is connecting explanations and quizzes to your PDFs and separately verified scientific sources.</p>
+              <button className="ai-button" onClick={() => setActive('AI tutor')}>View AI tutor workspace <ArrowRight size={15} /></button>
+              <div className="ai-footnote"><CircleHelp size={13} /> Not active yet · no AI study answers are being generated.</div>
             </section>
           </div>
 
