@@ -85,8 +85,8 @@ export default function LibraryView({ userId }: Props) {
     }
     const { error: rowError } = await supabase.from('study_library_items').insert({
       user_id: userId, source_type: 'course_pdf',
-      title: file.name.replace(/\.pdf$/i, ''), subject: null, semester: null,
-      storage_path: path, subject: subject.trim() || null, semester: semester.trim() || null, description: 'Uploaded course document',
+      title: file.name.replace(/\.pdf$/i, ''), subject: subject.trim() || null, semester: semester.trim() || null,
+      storage_path: path, description: 'Uploaded course document',
     })
     if (rowError) {
       await supabase.storage.from('study-pdfs').remove([path])
