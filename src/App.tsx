@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import SectionView from './SectionView'
 import { supabase } from './lib/supabase'
 import type { User } from '@supabase/supabase-js'
@@ -44,7 +44,7 @@ function AuthScreen() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setBusy(true)
     setError('')
