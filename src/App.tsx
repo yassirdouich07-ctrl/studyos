@@ -165,7 +165,7 @@ function App() {
     setTaskError('')
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' })
     const { data, error } = await supabase.from('study_tasks').insert({
-      user_id: user.id, title: title.trim(), detail: 'Personal study · 25 min', scheduled_time: 'Later', task_date: today,
+      user_id: user.id, title: title.trim(), detail: 'Personal study task', scheduled_time: 'Unscheduled', task_date: today,
     }).select('id,user_id,title,detail,scheduled_time,is_completed').single()
     if (error) { setTaskError(error.message); return }
     setTasks(current => [...current, data as StudyTask])
@@ -240,7 +240,7 @@ function App() {
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="eyebrow-dot" /> YOUR LEARNING SPACE</div>
-              <h1>Good morning<span className="wave">✳</span></h1>
+              <h1>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}<span className="wave">✳</span></h1>
               <p className="welcome-subtitle">A new day to learn something meaningful. Let's make it count.</p>
             </div>
             <button className="date-pill"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} <ChevronDown size={14} /></button>
