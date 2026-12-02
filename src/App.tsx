@@ -99,6 +99,8 @@ function App() {
   const [tasksLoading, setTasksLoading] = useState(false)
   const [libraryItems, setLibraryItems] = useState<LibrarySummaryItem[]>([])
   const [libraryLoading, setLibraryLoading] = useState(false)
+  const [recentStudySeconds, setRecentStudySeconds] = useState<number | null>(null)
+  const [recentStudySessions, setRecentStudySessions] = useState(0)
   const [taskError, setTaskError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const completed = tasks.filter((task) => task.is_completed).length
@@ -131,6 +133,22 @@ function App() {
         if (error) setTaskError(error.message)
         else setTasks((data ?? []) as StudyTask[])
         setTasksLoading(false)
+      })
+    return () => { activeRequest = false }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) { setRecentStudySeconds(null); setRecentStudySessions(0); return }
+    let activeRequest = true
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    supabase.from('study_sessions').select('duration_seconds').eq('user_id', user.id).gte('started_at', since)
+      .then(({ data, error }) => {
+        if (!activeRequest) return
+        if (!error) {
+          const rows = data ?? []
+          setRecentStudySeconds(rows.reduce((sum, row) => sum + row.duration_seconds, 0))
+          setRecentStudySessions(rows.length)
+        }
       })
     return () => { activeRequest = false }
   }, [user])
@@ -271,7 +289,7 @@ function App() {
             <div className="stat-card"><div className="stat-top"><span className="stat-icon teal"><BookOpen size={17} /></span><span className="stat-note">Your account</span></div><div className="stat-value">{libraryLoading ? '—' : coursePdfCount.toString().padStart(2, '0')} <small>PDFs</small></div><div className="stat-label">Course documents uploaded</div></div>
             <div className="stat-card"><div className="stat-top"><span className="stat-icon purple"><Library size={17} /></span><span className="stat-note">External sources</span></div><div className="stat-value">{libraryLoading ? '—' : referenceCount.toString().padStart(2, '0')} <small>refs</small></div><div className="stat-label">Scientific references saved</div></div>
             <div className="stat-card"><div className="stat-top"><span className="stat-icon orange"><Check size={17} /></span><span className="stat-note">Today</span></div><div className="stat-value">{tasksLoading ? '—' : tasks.length.toString().padStart(2, '0')} <small>tasks</small></div><div className="stat-label">{completed} completed · {Math.max(tasks.length - completed, 0)} remaining</div></div>
-            <div className="stat-card"><div className="stat-top"><span className="stat-icon blue"><GraduationCap size={17} /></span><span className="stat-note">Study tracker</span></div><div className="stat-value">— <small>hrs</small></div><div className="stat-label">Study time not tracked yet</div></div>
+            <div className="stat-card"><div className="stat-top"><span className="stat-icon blue"><GraduationCap size={17} /></span><span className="stat-note">Study tracker</span></div><div className="stat-value">{recentStudySeconds === null ? "—" : (recentStudySeconds / 3600).toFixed(1)} <small>hrs</small></div><div className="stat-label">Recorded in last 24h · {recentStudySessions} sessions</div></div>
           </section>
 
           <div className="content-grid">
@@ -299,7 +317,7 @@ function App() {
 
             <section className="panel week-panel">
               <div className="panel-heading"><div><div className="section-overline">REAL STUDY DATA</div><h3>Study activity</h3></div></div>
-              <div className="activity-empty"><div className="activity-empty-icon"><GraduationCap size={24} /></div><strong>Study time tracking is not active yet</strong><p>We won't display hours or progress estimates until a real study timer is recording your sessions.</p><button className="text-button" onClick={() => setActive('Study planner')}>Open study planner <ArrowRight size={14} /></button></div>
+              <div className="activity-empty"><div className="activity-empty-icon"><GraduationCap size={24} /></div><strong>{recentStudySeconds === null ? "Loading recorded activity…" : recentStudySessions > 0 ? recentStudySessions + " real sessions recorded" : "No sessions recorded in the last 24 hours"}</strong><p>{recentStudySeconds === null ? "Your saved study sessions will appear here." : (recentStudySeconds / 3600).toFixed(2) + " hours of focused study recorded in the last 24 hours. Only saved timer sessions are counted."}</p><button className="text-button" onClick={() => setActive('Study planner')}>Open study planner <ArrowRight size={14} /></button></div>
             </section>
           </div>
 
