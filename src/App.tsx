@@ -248,6 +248,7 @@ function App() {
 
           {active !== "Overview" && <SectionView active={active} userId={user.id} />}
 
+          {active === "Overview" && <>
           <section className="hero-card">
             <div className="hero-content">
               <div className="hero-kicker"><Sparkles size={14} /> YOUR DAILY MOMENTUM</div>
@@ -319,6 +320,7 @@ function App() {
           </div>
 
           <footer className="page-footer"><span>Made for curious minds.</span><span>STUDYOS <i>·</i> YOUR PERSONAL LEARNING OS</span></footer>
+          </>}
         </div>
       </main>
     </div>
