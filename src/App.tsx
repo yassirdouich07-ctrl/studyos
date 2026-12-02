@@ -210,7 +210,7 @@ function App() {
         <div className="sidebar-spacer" />
         <div className="streak-card">
           <div className="streak-icon"><Flame size={17} /></div>
-          <div><strong>Keep your streak alive</strong><p>You're building a great habit.</p></div>
+          <div><strong>Study streak</strong><p>Available after session tracking is added.</p></div>
           <ArrowUpRight size={15} className="streak-arrow" />
         </div>
         <button className="nav-item settings-item" onClick={() => setActive('Settings')}><Settings2 size={18} /><span>Settings</span></button>
