@@ -124,9 +124,11 @@ export default function LibraryView({ userId }: Props) {
   const openPdf = async (item: LibraryItem) => {
     if (!item.storage_path) return
     setError('')
+    const preview = window.open('about:blank', '_blank')
+    if (!preview) { setError('Allow pop-ups for StudyOS to open your private PDF.'); return }
     const { data, error: signedError } = await supabase.storage.from('study-pdfs').createSignedUrl(item.storage_path, 600)
-    if (signedError) { setError(signedError.message); return }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+    if (signedError) { preview.close(); setError(signedError.message); return }
+    preview.location.href = data.signedUrl
   }
 
   const removeItem = async (item: LibraryItem) => {
@@ -176,6 +178,15 @@ export default function LibraryView({ userId }: Props) {
         <label>Notes (optional)<textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} placeholder="Why is this source useful?" /></label>
         <div className="reference-form-actions"><button type="button" className="library-secondary-button" onClick={resetForm}>Cancel</button><button type="submit" className="library-primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save reference'}</button></div>
       </form>}
+      {tab === 'scientific_reference' && <div className="trusted-source-panel">
+        <div><div className="section-overline">START WITH RECOGNIZED SOURCES</div><h4>Scientific research portals</h4><p>These are established databases and institutional portals. Check each publication's date, design and quality before relying on it.</p></div>
+        <div className="trusted-source-grid">
+          <a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noreferrer"><strong>PubMed</strong><span>Biomedical literature search · NLM</span><ExternalLink size={14} /></a>
+          <a href="https://www.ncbi.nlm.nih.gov/books/" target="_blank" rel="noreferrer"><strong>NCBI Bookshelf</strong><span>Biomedical books and documents</span><ExternalLink size={14} /></a>
+          <a href="https://www.cochrane.org/" target="_blank" rel="noreferrer"><strong>Cochrane</strong><span>Evidence synthesis and systematic reviews</span><ExternalLink size={14} /></a>
+          <a href="https://www.who.int/library" target="_blank" rel="noreferrer"><strong>WHO Library</strong><span>WHO publications and health information</span><ExternalLink size={14} /></a>
+        </div>
+      </div>}
       {error && <p className="library-error" role="alert">{error}</p>}
       {notice && <p className="library-notice" role="status">{notice}</p>}
       {loading ? <div className="library-loading"><LoaderCircle size={18} /> Loading your library…</div> : visibleItems.length === 0 ? <div className="library-empty"><FileText size={25} /><strong>{search ? 'No matching items' : tab === 'course_pdf' ? 'Your course PDF library is empty' : 'No scientific references yet'}</strong><p>{tab === 'course_pdf' ? 'Upload the PDFs provided by your teachers. They will stay private to your account.' : 'Add links to guidelines, systematic reviews and scientific publications, keeping their original source details.'}</p></div> : <div className="library-item-list">
