@@ -33,6 +33,7 @@ export default function ActivityHub({userId}:{userId:string}) {
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
+  const [receivedShare,setReceivedShare]=useState(false)
 
   const load=useCallback(async()=>{
     setLoading(true)
@@ -51,6 +52,7 @@ export default function ActivityHub({userId}:{userId:string}) {
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search)
     if(params.get('capture')!=='1')return
+    setReceivedShare(true)
     const sharedTitle=params.get('title')??''
     const sharedText=params.get('text')??''
     const sharedUrl=params.get('url')??''
@@ -70,7 +72,7 @@ export default function ActivityHub({userId}:{userId:string}) {
     const course=courses.find(item=>item.id===courseId)
     const {data,error}=await supabase.from('study_activities').insert({
       user_id:userId,source_app:source,activity_type:kind,
-      capture_method:new URLSearchParams(window.location.search).get('capture')==='1'?'share':'manual',
+      capture_method:receivedShare?'share':'manual',
       title:title.trim(),content:content.trim(),source_url:url.trim()||null,
       course_id:course?.id??null,course_title:course?.title??null,
       occurred_at:new Date().toISOString()
@@ -78,7 +80,7 @@ export default function ActivityHub({userId}:{userId:string}) {
     if(error)setError(error.message)
     else {
       setItems(current=>[data as ActivityItem,...current])
-      setTitle('');setContent('');setUrl('');setCourseId('')
+      setTitle('');setContent('');setUrl('');setCourseId('');setReceivedShare(false)
       setNotice('Saved. This activity is now part of your StudyOS learning history.')
     }
     setSaving(false)
