@@ -1,6 +1,7 @@
+import LibraryView from './LibraryView'
 import { Activity, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, Clock3, Library, Sparkles, Target, Zap } from 'lucide-react'
 
-type Props = { active: string }
+type Props = { active: string; userId: string }
 
 const copy: Record<string, [string, string, string]> = {
   'My courses': ['YOUR LEARNING', 'My courses', 'Organize the subjects you are learning and keep track of your progress.'],
@@ -13,7 +14,7 @@ const copy: Record<string, [string, string, string]> = {
   Settings: ['YOUR WORKSPACE', 'Settings', 'Personalize your StudyOS workspace. Account settings arrive with authentication.'],
 }
 
-export default function SectionView({ active }: Props) {
+export default function SectionView({ active, userId }: Props) {
   const [eyebrow, title, description] = copy[active] ?? copy['My courses']
   const Icon = active === 'Study planner' ? CalendarDays : active === 'AI tutor' ? BrainCircuit : active === 'Revision center' ? Target : active === 'My skills' ? Zap : active === 'Knowledge library' ? Library : active === 'Performance' ? Activity : BookOpen
   return <section className="section-workspace">
@@ -26,7 +27,7 @@ export default function SectionView({ active }: Props) {
     {active === 'AI tutor' && <div className="section-card tutor-card"><div className="tutor-orb"><Sparkles size={28} /></div><h3>Your AI study companion</h3><p>The tutor interface will be connected to a secure AI service after the core study tools and authentication are tested.</p><small>AI CONNECTION · PLANNED</small></div>}
     {active === 'Revision center' && <div className="section-cards"><article className="section-card"><Target size={20} /><h3>Flashcards</h3><p>Short active-recall sessions.</p><small>Deck creation is planned.</small></article><article className="section-card"><CheckCircle2 size={20} /><h3>Practice questions</h3><p>Test understanding, not just memorization.</p><small>Question sets are planned.</small></article></div>}
     {active === 'My skills' && <div className="section-cards"><article className="section-card"><Zap size={20} /><h3>Knowledge skills</h3><p>Track topics you understand confidently.</p></article><article className="section-card"><Activity size={20} /><h3>Practical skills</h3><p>Keep a record of skills to practice.</p></article></div>}
-    {active === 'Knowledge library' && <div className="section-card"><Library size={25} /><h3>Your library starts here</h3><p>PDFs, notes and trusted references will be organized here. Upload and search are planned for a later phase.</p></div>}
+    {active === 'Knowledge library' && <LibraryView userId={userId} />}
     {active === 'Performance' && <div className="section-card"><Activity size={24} /><h3>Progress analytics</h3><p>Study time and learning trends will become reliable analytics once study sessions are recorded consistently.</p></div>}
     {active === 'Settings' && <div className="section-card"><Sparkles size={24} /><h3>Personal workspace</h3><p>Language, profile and preferences will be editable after secure sign-in is implemented.</p></div>}
   </section>
