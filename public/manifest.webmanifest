@@ -1,0 +1,28 @@
+{
+  "name": "StudyOS — Your Personal Learning OS",
+  "short_name": "StudyOS",
+  "description": "Your personal learning and activity hub.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#101c2d",
+  "icons": [
+    {
+      "src": "/studyos-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/?capture=1",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
