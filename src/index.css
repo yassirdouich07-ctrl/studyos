@@ -277,3 +277,28 @@ h1, h2, h3, p { margin-top: 0; }
 .tutor-card p { max-width: 440px; margin: 0 auto 15px; }
 .tutor-card small { color: #29998c; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
 @media(max-width:620px) { .section-cards { grid-template-columns: 1fr; } .section-page-heading h2 { font-size: 22px; } }
+
+
+/* StudyOS account access and synced task states */
+.auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 15% 10%,#e5f6f2 0,transparent 34%),#f4f6f9; }
+.auth-card { width: min(100%,430px); padding: 34px; border: 1px solid #e5ebef; border-radius: 18px; background: #fff; box-shadow: 0 18px 55px #1b354012; }
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 35px; color: #1c3046; font: 800 21px 'Manrope',sans-serif; }
+.auth-brand > strong span { color: #2ca99a; }
+.auth-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; color: #fff; background: #1b4654; }
+.auth-card h1 { margin: 13px 0 7px; color: #1c3046; font: 800 29px 'Manrope',sans-serif; letter-spacing: -1px; }
+.auth-subtitle { margin: 0 0 24px; color: #8996a5; font-size: 12px; line-height: 1.6; }
+.auth-label { display: flex; flex-direction: column; gap: 7px; margin: 15px 0; color: #536477; font-size: 11px; font-weight: 700; }
+.auth-label input { width: 100%; padding: 12px 13px; border: 1px solid #e2e9ee; border-radius: 8px; outline: none; color: #24384d; background: #fbfcfd; font: 400 13px 'DM Sans',sans-serif; }
+.auth-label input:focus { border-color: #54b9aa; box-shadow: 0 0 0 3px #54b9aa20; }
+.auth-submit { width: 100%; display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 22px; padding: 13px; border: 0; border-radius: 8px; color: #fff; background: #238f84; font-size: 12px; font-weight: 700; }
+.auth-submit:disabled { opacity: .6; }
+.auth-switch { margin: 19px 0 0; color: #82909f; text-align: center; font-size: 11px; }
+.auth-switch button { border: 0; color: #239b8e; background: transparent; font-weight: 700; }
+.auth-privacy { margin: 24px 0 0; color: #a3adb8; text-align: center; font-size: 9px; }
+.auth-error,.task-error { color: #c65e57; font-size: 11px; }
+.auth-message { color: #258f84; font-size: 11px; line-height: 1.5; }
+.auth-loading { color: #5d7381; font-size: 13px; }
+.tasks-empty { padding: 15px 2px; color: #9aa5b1; font-size: 10px; line-height: 1.6; }
+.profile-signout { display: grid; place-items: center; padding: 5px; border: 0; color: #82909f; background: transparent; }
+.top-avatar-button { display: grid; place-items: center; border: 0; color: #fff; background: #3ba99d; font-size: 10px; font-weight: 700; }
+@media(max-width:620px) { .auth-card { padding: 27px 22px; } }
