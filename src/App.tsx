@@ -3,10 +3,10 @@ import SectionView from './SectionView'
 import { supabase } from './lib/supabase'
 import type { User } from '@supabase/supabase-js'
 import {
-  ArrowRight, Bell, BookOpen, BrainCircuit, CalendarDays, Check,
+  Activity, ArrowRight, ArrowUpRight, Bell, BookOpen, BrainCircuit, CalendarDays, Check,
   ChevronDown, ChevronRight, CircleHelp, Command, Flame, GraduationCap,
   LayoutDashboard, Library, Menu, MoreHorizontal, Plus, Search, Settings2,
-  Sparkles, X, Zap
+  Sparkles, Target, X, Zap
 } from 'lucide-react'
 
 type NavItem = { label: string; icon: typeof LayoutDashboard }
